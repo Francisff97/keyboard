@@ -15,6 +15,8 @@ struct ActionCfg {
   let url: String
   let media: String
   let layer: Int
+  /// Scorrimento: righe per scatto, positivo = verso l'alto
+  let lines: Int
 
   init?(_ any: Any?) {
     guard let d = any as? [String: Any], let kind = d["kind"] as? String else { return nil }
@@ -26,6 +28,7 @@ struct ActionCfg {
     url = d["url"] as? String ?? ""
     media = d["media"] as? String ?? ""
     layer = (d["layer"] as? NSNumber)?.intValue ?? 1
+    lines = (d["lines"] as? NSNumber)?.intValue ?? 0
   }
 
   var flags: CGEventFlags { KeyEngine.flags(for: mods) }
@@ -44,6 +47,8 @@ struct ProfileCfg {
   let name: String
   let global: Bool
   let bundleIds: [String]
+  /// Domini: il profilo vale quando uno di questi siti è aperto nel browser in primo piano.
+  let sites: [String]
   /// devices[idDispositivo] = livelli
   let devices: [String: LayersCfg]
 
@@ -51,6 +56,7 @@ struct ProfileCfg {
     name = d["name"] as? String ?? ""
     global = d["global"] as? Bool ?? false
     bundleIds = d["bundleIds"] as? [String] ?? []
+    sites = d["sites"] as? [String] ?? []
     var out: [String: LayersCfg] = [:]
     for (id, raw) in d["devices"] as? [String: Any] ?? [:] {
       let layers = (raw as? [[String: Any]] ?? []).map { layer -> [Int64: BindingCfg] in
@@ -66,6 +72,10 @@ struct ProfileCfg {
     devices = out
   }
 
+  func matches(site host: String) -> Bool {
+    sites.contains { host == $0 || host.hasSuffix("." + $0) }
+  }
+
   func binding(device: String, layer: Int, code: Int64) -> BindingCfg? {
     guard let layers = devices[device], layer < layers.count else { return nil }
     return layers[layer][code]
@@ -77,6 +87,7 @@ struct DeviceCfg {
   let isMouse: Bool
   let vendorId: Int
   let productId: Int
+  let knob: Bool
 }
 
 struct EngineConfig {
@@ -191,6 +202,13 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
   private var lastInputDevice = ""
   private var lastMatch: Match?
 
+  private let knob = KnobWatcher()
+  private let site = SiteWatcher()
+  /// Tasti media il cui rilascio va fermato perché ho fermato la pressione.
+  private var swallowedMedia: Set<Int> = []
+  /// Tasti media mandati da Tocco stesso e non ancora ripassati di qui: vanno lasciati passare.
+  private var ownMedia: [Int: (count: Int, time: TimeInterval)] = [:]
+
   // MARK: Avvio
 
   func register(with messenger: FlutterBinaryMessenger) {
@@ -201,6 +219,9 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
     FlutterEventChannel(name: "tocco/events", binaryMessenger: messenger).setStreamHandler(self)
 
     startHID()
+    site.onChange = { [weak self] host, denied in
+      self?.send(["type": "site", "host": host ?? "", "denied": denied])
+    }
 
     let own = Bundle.main.bundleIdentifier
     if let front = NSWorkspace.shared.frontmostApplication, front.bundleIdentifier != own {
@@ -257,7 +278,9 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
       result(nil)
     case "openPrivacySettings":
       let pane = (call.arguments as? [String: Any])?["pane"] as? String
-      let anchor = pane == "inputMonitoring" ? "Privacy_ListenEvent" : "Privacy_Accessibility"
+      let anchor =
+        ["inputMonitoring": "Privacy_ListenEvent", "automation": "Privacy_Automation"][pane ?? ""]
+        ?? "Privacy_Accessibility"
       if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(anchor)") {
         NSWorkspace.shared.open(url)
       }
@@ -310,6 +333,7 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
     lastApp = app
     // Cambiando app si azzerano i tasti tenuti premuti, per sicurezza.
     resetHeld()
+    updateSite()
     var m = appMap(app)
     m["type"] = "frontApp"
     send(m)
@@ -464,13 +488,16 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
         id: id,
         isMouse: d["kind"] as? String == "mouse",
         vendorId: (d["vendorId"] as? NSNumber)?.intValue ?? 0,
-        productId: (d["productId"] as? NSNumber)?.intValue ?? 0)
+        productId: (d["productId"] as? NSNumber)?.intValue ?? 0,
+        knob: d["knob"] as? Bool ?? false)
     }
     c.profiles = (args["profiles"] as? [[String: Any]] ?? []).map(ProfileCfg.init)
     for (k, v) in args["hidToMac"] as? [String: Any] ?? [:] {
       if let usage = Int(k), let mac = (v as? NSNumber)?.int64Value { c.hidToMac[usage] = mac }
     }
     config = c
+    if c.devices.contains(where: \.knob) { knob.start() }
+    updateSite()
     resetHeld()
     clearSpecialKeys()
     if c.enabled {
@@ -480,6 +507,12 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
       stopTap()
     }
     send(statusMap())
+  }
+
+  /// Il sito serve solo se qualche profilo ne usa uno.
+  private func updateSite() {
+    site.update(
+      bundle: lastApp?.bundleIdentifier, enabled: config.enabled && config.profiles.contains { !$0.sites.isEmpty })
   }
 
   /// Trasforma i tasti speciali usati nei profili, solo sulle tastiere interessate.
@@ -535,10 +568,14 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
 
   // MARK: Event tap
 
+  /// NSEvent.EventType.systemDefined: CGEventType non ha un nome per questo.
+  private static let systemDefined: UInt32 = 14
+
   private func startTap() {
     guard tap == nil, AXIsProcessTrusted() else { return }
     let types: [CGEventType] = [.keyDown, .keyUp, .otherMouseDown, .otherMouseUp, .rightMouseDown, .rightMouseUp]
-    let mask = types.reduce(CGEventMask(0)) { $0 | (CGEventMask(1) << $1.rawValue) }
+    // Gli eventi di sistema sono i tasti volume, muto… e quindi la manopola.
+    let mask = types.reduce(CGEventMask(1) << Self.systemDefined) { $0 | (CGEventMask(1) << $1.rawValue) }
     let ctx = Unmanaged.passUnretained(self).toOpaque()
     guard
       let port = CGEvent.tapCreate(
@@ -575,6 +612,7 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
     remapped.removeAll()
     swallowed.removeAll()
     swallowedButtons.removeAll()
+    swallowedMedia.removeAll()
   }
 
   /// Da quale dispositivo arriva l'evento? Lo dice IOHID, se l'ha visto da poco.
@@ -592,6 +630,7 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
     guard config.enabled, event.getIntegerValueField(.eventSourceUserData) != Self.marker else {
       return Unmanaged.passUnretained(event)
     }
+    if type.rawValue == Self.systemDefined { return processMedia(event) }
     switch type {
     case .keyDown, .keyUp:
       return processKey(down: type == .keyDown, event: event)
@@ -600,6 +639,34 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
     default:
       return Unmanaged.passUnretained(event)
     }
+  }
+
+  // MARK: Manopola
+
+  private func processMedia(_ event: CGEvent) -> Unmanaged<CGEvent>? {
+    let pass = Unmanaged.passUnretained(event)
+    // Sottotipo 8 = tasti media: codice nei 16 bit alti, stato (0xA giù, 0xB su) nel byte dopo.
+    guard let e = NSEvent(cgEvent: event), e.subtype.rawValue == 8 else { return pass }
+    let key = (e.data1 >> 16) & 0xFFFF
+    let down = (e.data1 >> 8) & 0xFF == 0xA
+    guard let code = Knob.code(mediaKey: key) else { return pass }
+
+    if let own = ownMedia[key] {
+      let fresh = ProcessInfo.processInfo.systemUptime - own.time < 0.5
+      ownMedia[key] = fresh && own.count > 1 ? (count: own.count - 1, time: own.time) : nil
+      if fresh { return pass }
+    }
+    if !down { return swallowedMedia.remove(key) != nil ? nil : pass }
+
+    // Solo dalle tastiere con la manopola: il volume del MacBook resta normale.
+    let knobs = Set(config.devices.filter(\.knob).map(\.id))
+    guard !knobs.isEmpty, let device = knob.source(code), knobs.contains(device) else { return pass }
+    for k in held.keys { held[k]?.used = true }
+    guard let action = lookup(code, mouse: false, device: Self.allKeyboards)?.tap else { return pass }
+    swallowedMedia.insert(key)
+    report(code, "tap", action)
+    perform(action)
+    return nil
   }
 
   // MARK: Pulsanti del mouse
@@ -736,18 +803,21 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
     // Poi "Tutte le tastiere", che vale per qualsiasi tastiera.
     if !mouse { candidates.append(Self.allKeyboards) }
     let bundle = lastApp?.bundleIdentifier ?? ""
-    let appProfile = config.profiles.first { !$0.global && $0.bundleIds.contains(bundle) }
-    let global = config.profiles.first { $0.global }
+    // Prima il profilo del sito aperto, poi quello dell'app, poi il Globale.
+    let host = site.host
+    let profiles = [
+      host.flatMap { h in config.profiles.first { !$0.global && $0.matches(site: h) } },
+      config.profiles.first { !$0.global && $0.bundleIds.contains(bundle) },
+      config.profiles.first { $0.global },
+    ].compactMap { $0 }
     let layer = layerStack.last ?? 0
     for dev in candidates {
       for l in Set([layer, 0]).sorted(by: >) {
-        if let b = appProfile?.binding(device: dev, layer: l, code: code) {
-          lastMatch = Match(device: dev, layer: l, profile: appProfile?.name ?? "")
-          return b
-        }
-        if let b = global?.binding(device: dev, layer: l, code: code) {
-          lastMatch = Match(device: dev, layer: l, profile: global?.name ?? "")
-          return b
+        for p in profiles {
+          if let b = p.binding(device: dev, layer: l, code: code) {
+            lastMatch = Match(device: dev, layer: l, profile: p.name)
+            return b
+          }
         }
       }
     }
@@ -786,6 +856,8 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
       }
     case "media":
       postMedia(a.media)
+    case "wheel":
+      scroll(a.lines)
     case "webhook":
       guard let url = URL(string: a.url) else { return }
       var req = URLRequest(url: url)
@@ -805,6 +877,40 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
       e.setIntegerValueField(.eventSourceUserData, value: Self.marker)
       e.post(tap: .cgSessionEventTap)
     }
+  }
+
+  /// Scorre la finestra in primo piano. macOS manda lo scorrimento dove sta il puntatore:
+  /// se è fuori dalla finestra (es. sull'altro monitor), lo mando al centro della finestra.
+  private func scroll(_ lines: Int) {
+    let src = CGEventSource(stateID: .hidSystemState)
+    guard lines != 0,
+      let e = CGEvent(
+        scrollWheelEvent2Source: src, units: .pixel, wheelCount: 1, wheel1: Int32(lines * 20), wheel2: 0, wheel3: 0)
+    else { return }
+    if let frame = frontWindowFrame(), !frame.contains(e.location) {
+      e.location = CGPoint(x: frame.midX, y: frame.midY)
+    }
+    e.setIntegerValueField(.eventSourceUserData, value: Self.marker)
+    e.post(tap: .cgSessionEventTap)
+  }
+
+  private func frontWindowFrame() -> CGRect? {
+    guard let pid = lastApp?.processIdentifier,
+      let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+        as? [[String: Any]]
+    else { return nil }
+    // La lista va dalla finestra più in alto alla più in basso; livello 0 = finestre normali.
+    for w in list
+    where (w[kCGWindowOwnerPID as String] as? NSNumber)?.int32Value == pid
+      && (w[kCGWindowLayer as String] as? NSNumber)?.intValue == 0
+    {
+      if let bounds = w[kCGWindowBounds as String] as? NSDictionary,
+        let r = CGRect(dictionaryRepresentation: bounds), r.width > 100, r.height > 100
+      {
+        return r
+      }
+    }
+    return nil
   }
 
   private func typeText(_ text: String) {
@@ -831,6 +937,8 @@ final class KeyEngine: NSObject, FlutterStreamHandler {
       "mute": 7, "playPause": 16, "next": 17, "previous": 18,
     ]
     guard let key = codes[name] else { return }
+    // Tornano indietro dall'event tap: non sono la manopola.
+    ownMedia[key] = (count: (ownMedia[key]?.count ?? 0) + 2, time: ProcessInfo.processInfo.systemUptime)
     for down in [true, false] {
       let state = down ? 0xA : 0xB
       let e = NSEvent.otherEvent(

@@ -25,7 +25,7 @@ class LogEntry {
 
   static LogEntry from(Fired f, AppState s) {
     final dev = s.managedDevices.followedBy(s.devices).where((d) => d.id == f.device).firstOrNull;
-    final key = dev?.layout.keys.where((k) => k.mac == f.code).firstOrNull;
+    final key = dev?.layout.keys.followedBy(knobKeys).where((k) => k.mac == f.code).firstOrNull;
     final profile = s.profiles.where((p) => p.name == f.profile).firstOrNull;
     final binding = (dev != null && key != null) ? profile?.binding(dev.id, f.layer, key.id) : null;
     final action = f.how == 'hold' ? binding?.hold : binding?.tap;
@@ -188,6 +188,10 @@ class AppState extends ChangeNotifier {
   List<AppRef> installedApps = const [];
   AppRef? frontApp;
 
+  /// Il sito aperto nel browser in primo piano ('' = nessuno), se un profilo ne usa uno.
+  String site = '';
+  bool siteDenied = false;
+
   bool _dirty = false;
   bool get dirty => _dirty;
   DateTime? lastApplied;
@@ -220,10 +224,9 @@ class AppState extends ChangeNotifier {
       }
       c.layouts = 1;
     }
-    if (c.presets < presetsVersion) {
-      addPersonalPresets(globalProfile);
-      c.presets = presetsVersion;
-    }
+    if (c.presets < 1) addPersonalPresets(globalProfile);
+    if (c.presets < 2) addKnobPresets(c.profiles);
+    c.presets = presetsVersion;
     notifyListeners();
 
     HardwareKeyboard.instance.addHandler(_onKey);
@@ -261,6 +264,9 @@ class AppState extends ChangeNotifier {
         connected = devices;
         _mergeConnected(firstRun: false);
         aula.devicesChanged();
+      case SiteChanged(:final host, :final denied):
+        site = host;
+        siteDenied = denied;
       case PermissionsChanged(:final status):
         this.status = status;
       case Fired():
@@ -311,6 +317,10 @@ class AppState extends ChangeNotifier {
 
   /// Il profilo che il motore sta usando adesso, in base all'app in primo piano.
   Profile get activeProfile {
+    if (site.isNotEmpty) {
+      final p = profiles.where((p) => !p.global && p.matchesSite(site)).firstOrNull;
+      if (p != null) return p;
+    }
     final bundle = frontApp?.bundleId;
     if (bundle == null) return globalProfile;
     return profiles.firstWhere(
@@ -357,6 +367,24 @@ class AppState extends ChangeNotifier {
     _changed();
   }
 
+  /// false = non è un dominio valido.
+  bool addSite(String text) {
+    final site = Profile.cleanSite(text);
+    if (site == null || profile.global) return false;
+    // Anche un sito appartiene a un profilo solo.
+    for (final p in profiles) {
+      p.sites.remove(site);
+    }
+    profile.sites.add(site);
+    _changed();
+    return true;
+  }
+
+  void removeSite(String site) {
+    profile.sites.remove(site);
+    _changed();
+  }
+
   void removeApp(AppRef app) {
     profile.apps.remove(app);
     _changed();
@@ -381,19 +409,29 @@ class AppState extends ChangeNotifier {
 
   String get _dev => device?.id ?? '';
 
-  Map<String, KeyBinding> currentLayer() => profile.layer(_dev, _layer);
+  /// La manopola sta sempre sotto "Tutte le tastiere" (vedi knobKeys).
+  String _devFor(String keyId) => keyId.startsWith('knob-') ? allKeyboardsId : _dev;
 
-  KeyBinding? bindingFor(String keyId, {int? layer}) => profile.binding(_dev, layer ?? _layer, keyId);
+  Map<String, KeyBinding> currentLayer() => {
+    for (final e in profile.layer(allKeyboardsId, _layer).entries)
+      if (layout.knob != null && e.key.startsWith('knob-')) e.key: e.value,
+    ...profile.layer(_dev, _layer),
+  };
+
+  KeyBinding? bindingFor(String keyId, {int? layer}) => profile.binding(_devFor(keyId), layer ?? _layer, keyId);
 
   /// Da dove arriva un tasto non toccato qui: prima "Tutte le tastiere" dello
   /// stesso profilo, poi il Globale (della tastiera, poi di tutte le tastiere).
   ({KeyBinding binding, String from})? inheritance(String keyId) {
     final d = device;
     if (d == null) return null;
+    final knob = keyId.startsWith('knob-');
     final sources = <(Profile, String, String)>[
-      if (!d.all && !d.isMouse) (profile, allKeyboardsId, 'Tutte le tastiere'),
-      if (!profile.global) (globalProfile, d.id, 'profilo Globale'),
-      if (!profile.global && !d.all && !d.isMouse) (globalProfile, allKeyboardsId, 'Globale · Tutte le tastiere'),
+      if (knob && !profile.global) (globalProfile, allKeyboardsId, 'profilo Globale'),
+      if (!knob && !d.all && !d.isMouse) (profile, allKeyboardsId, 'Tutte le tastiere'),
+      if (!knob && !profile.global) (globalProfile, d.id, 'profilo Globale'),
+      if (!knob && !profile.global && !d.all && !d.isMouse)
+        (globalProfile, allKeyboardsId, 'Globale · Tutte le tastiere'),
     ];
     for (final (p, dev, from) in sources) {
       final b = p.binding(dev, _layer, keyId);
@@ -415,12 +453,18 @@ class AppState extends ChangeNotifier {
     });
   }
 
+  /// Sceglie un tasto senza deselezionarlo se è già scelto.
+  void showKey(String id) {
+    _selectedKey = id;
+    notifyListeners();
+  }
+
   void setTap(KeyAction? action) {
     final key = selectedKey;
     if (key == null || device == null) return;
     final current = bindingFor(key.id) ?? const KeyBinding();
     profile.setBinding(
-      _dev,
+      _devFor(key.id),
       _layer,
       key.id,
       action == null ? current.copyWith(clearTap: true) : current.copyWith(tap: action),
@@ -433,7 +477,7 @@ class AppState extends ChangeNotifier {
     if (key == null || device == null) return;
     final current = bindingFor(key.id) ?? const KeyBinding();
     profile.setBinding(
-      _dev,
+      _devFor(key.id),
       _layer,
       key.id,
       action == null ? current.copyWith(clearHold: true) : current.copyWith(hold: action),
@@ -444,7 +488,7 @@ class AppState extends ChangeNotifier {
   void resetKey() {
     final key = selectedKey;
     if (key == null || device == null) return;
-    profile.setBinding(_dev, _layer, key.id, const KeyBinding());
+    profile.setBinding(_devFor(key.id), _layer, key.id, const KeyBinding());
     _changed();
   }
 

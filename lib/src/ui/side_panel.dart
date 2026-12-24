@@ -103,9 +103,9 @@ class _ProfileTileState extends State<_ProfileTile> {
     final p = widget.profile;
     final sub = p.global
         ? 'Ovunque'
-        : p.apps.isEmpty
+        : p.apps.isEmpty && p.sites.isEmpty
         ? 'Nessuna app'
-        : p.apps.map((a) => a.name).join(' · ');
+        : [for (final a in p.apps) a.name, ...p.sites].join(' · ');
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hover = true),

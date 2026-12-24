@@ -92,11 +92,32 @@ class _Editor extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         Text(
-          mouse
+          k.isKnob
+              ? 'AULA F75 MAX · ${layerNames[state.layer].toUpperCase()}'
+              : mouse
               ? 'PULSANTE ${k.mac + 1} · ${state.device?.shortName.toUpperCase()} · ${layerNames[state.layer].toUpperCase()}'
               : 'HID 0x${k.hid.toRadixString(16).padLeft(2, '0').toUpperCase()} · MAC ${k.mac} · ${layerNames[state.layer].toUpperCase()}',
           style: FD.monoStyle(size: 9.5),
         ),
+        if (k.isKnob) ...[
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final g in knobKeys)
+                FDChip(
+                  label: switch (g.id) {
+                    'knob-left' => '↺ Sinistra',
+                    'knob-right' => '↻ Destra',
+                    _ => 'Premi',
+                  },
+                  selected: g.id == k.id,
+                  onTap: () => state.showKey(g.id),
+                ),
+            ],
+          ),
+        ],
         if (k.note != null) ...[const SizedBox(height: 16), _Note(k.note!)],
         if (k.specialNote != null) ...[const SizedBox(height: 16), _Note(k.specialNote!)],
         if (k.unsupported) ...[
@@ -115,7 +136,12 @@ class _Editor extends StatelessWidget {
           ],
           const SizedBox(height: 28),
 
-          const SectionLabel('01', 'Quando lo premi'),
+          SectionLabel('01', switch (k.id) {
+            'knob-left' => 'Ogni scatto a sinistra',
+            'knob-right' => 'Ogni scatto a destra',
+            'knob-press' => 'Quando la premi',
+            _ => 'Quando lo premi',
+          }),
           Wrap(
             spacing: 8,
             runSpacing: 8,
@@ -124,7 +150,9 @@ class _Editor extends StatelessWidget {
                 FDChip(
                   label: kind.label,
                   selected: tapKind == kind,
-                  onTap: () => state.setTap(_defaultFor(kind, state)),
+                  onTap: () => state.setTap(
+                    kind == ActionKind.scroll ? WheelAction(k.id == 'knob-left' ? 3 : -3) : _defaultFor(kind, state),
+                  ),
                 ),
             ],
           ),
@@ -132,7 +160,7 @@ class _Editor extends StatelessWidget {
           _TapEditor(state: state, k: k, action: tap),
           const SizedBox(height: 36),
 
-          if (!mouse) ...[
+          if (!mouse && !k.isKnob) ...[
             const SectionLabel('02', 'Quando lo tieni premuto'),
             Wrap(
               spacing: 8,
@@ -171,6 +199,7 @@ class _Editor extends StatelessWidget {
       ActionKind.app => const OpenAppAction('', ''),
       ActionKind.url => const OpenUrlAction('https://'),
       ActionKind.media => const MediaAction(MediaKey.playPause),
+      ActionKind.scroll => const WheelAction(-3),
       ActionKind.webhook => const WebhookAction('', 'http://jarvis.local:8123/api/webhook/'),
       ActionKind.layer => LayerAction(s.layer == 1 ? 2 : 1),
       ActionKind.modifier => const ModifierAction({Mod.ctrl}),
@@ -214,7 +243,9 @@ class _TapEditor extends StatelessWidget {
     switch (a) {
       case null:
         return Hint(
-          state.layer == 0
+          k.isKnob
+              ? 'Quello di sempre: volume e muto.'
+              : state.layer == 0
               ? 'Fa quello che c\'è scritto sopra: ${k.displayName}.'
               : 'Trasparente: in questo livello fa quello che fa nel livello Base.',
         );
@@ -291,6 +322,39 @@ class _TapEditor extends StatelessWidget {
           children: [
             for (final m in MediaKey.values)
               FDChip(label: m.label, selected: a.media == m, onTap: () => state.setTap(MediaAction(m))),
+          ],
+        );
+      case WheelAction():
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final up in [true, false])
+                  FDChip(
+                    label: up ? 'Su' : 'Giù',
+                    selected: a.up == up,
+                    onTap: () => state.setTap(WheelAction(up ? a.lines.abs() : -a.lines.abs())),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text('RIGHE PER SCATTO', style: FD.monoStyle(size: 9.5)),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final n in const [1, 2, 3, 5, 8])
+                  FDChip(
+                    label: '$n',
+                    selected: a.lines.abs() == n,
+                    onTap: () => state.setTap(WheelAction(a.up ? n : -n)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const Hint('Scorre il riquadro sotto il puntatore, come la rotella del mouse.'),
           ],
         );
       case WebhookAction():

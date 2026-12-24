@@ -22,6 +22,8 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Tocco guarda quale sito hai aperto, per attivare il profilo giusto. Usa solo il dominio e non lo salva.</string>
 	<key>NSAudioCaptureUsageDescription</key>
 	<string>Tocco ascolta l'audio del Mac solo per muovere le luci della tastiera a tempo di musica. Non registra e non salva niente.</string>
 	<key>NSHumanReadableCopyright</key>

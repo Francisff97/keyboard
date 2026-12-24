@@ -19,6 +19,7 @@
 - **Tenuto premuto**: lo stesso tasto fa due cose. Per esempio Caps Lock premuto è Esc, tenuto apre un livello con le frecce su IJKL.
 - **Tre livelli** per profilo.
 - **AULA F75 Max**: luci, colori tasto per tasto, schermo, orologio, macro e tasti nella memoria della tastiera ([sotto](#aula-f75-max)).
+- **Profili per sito**: un profilo può attivarsi quando nel browser è aperto un certo sito. La prima volta macOS chiede il permesso Automazione; Tocco guarda solo il dominio e non lo salva.
 - **Profili per app**: Figma, VS Code, giochi… Il profilo cambia da solo quando passi da un'app all'altra. Quello che un profilo non tocca arriva dal profilo Globale.
 
 | Tastiera 65% | Tastiera standard | Mouse |
@@ -74,6 +75,22 @@ Quando Tocco vede una AULA F75 Max la disegna con schermo e manopola, e sopra il
 | **Memoria** | Tasti, comandi multimediali e macro scritti nella tastiera: valgono su qualsiasi computer |
 | **Tastiera** | Orologio, batteria, risposta, sospensione, modalità gioco, ripristino di fabbrica |
 
+### La manopola
+
+Di fabbrica fa il volume. Nella pagina **Tasti** clicca la manopola sul disegno e scegli cosa fa, profilo per profilo. Già pronti:
+
+| Profilo | Gira | Premi |
+| --- | --- | --- |
+| Ovunque | Volume | Muto |
+| Photoshop, Figma | Zoom | Adatta allo schermo |
+| VS Code | Scorre | Palette dei comandi |
+| Browser | Scorre | Scheda successiva |
+| Gestionale | Voci del menu | Apre la voce |
+
+Tenendo **Shift destro** la manopola fa il volume in qualsiasi app.
+
+Lavora sul Mac, quindi serve Tocco attivo; va con il cavo, in 2.4G e in Bluetooth. I tasti volume del MacBook restano normali. Se dal ricevitore o in Bluetooth non cambia, controlla che quella tastiera abbia il layout **AULA**.
+
 Cosa serve per cosa:
 
 | | Cavo USB-C | Ricevitore 2.4G | Bluetooth |
@@ -89,7 +106,7 @@ Da sapere:
 - Mentre mandi un'immagine **non staccare il cavo**.
 - Con il ricevitore 2.4G il nome può essere generico: in quel caso scegli **AULA** accanto a "Layout", una volta sola.
 - Le luci a tempo di musica richiedono macOS 14.2 e il permesso di ascoltare l'audio di sistema. Tocco non registra niente.
-- La manopola e gli aggiornamenti del firmware restano fuori.
+- Gli aggiornamenti del firmware restano fuori.
 
 Il protocollo viene da [Aula F75 Max Driver](https://github.com/VitalyArt/Aula-F75-Max-Driver) di Vitaly, licenza MIT ([testo](macos/Runner/Aula/LICENSE-Aula-F75-Max-Driver.txt)). Tocco non è un prodotto AULA o EPOMAKER.
 

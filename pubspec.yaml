@@ -2,7 +2,7 @@ name: tocco
 description: "Tocco — la tua tastiera, su misura. Di Francesco Ferri (francescoferri.me)."
 publish_to: 'none'
 
-version: 0.4.0+4
+version: 0.5.0+5
 
 environment:
   sdk: ^3.14.0

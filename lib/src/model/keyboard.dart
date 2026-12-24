@@ -78,6 +78,8 @@ class KeyDef {
 
   bool get onBoard => x >= 0;
 
+  bool get isKnob => id.startsWith('knob-');
+
   /// Modificatori di sinistra: per ora non si possono cambiare.
   bool get unsupported => const {'lshift', 'lctrl', 'lalt', 'lgui'}.contains(id);
 
@@ -553,6 +555,15 @@ const _mouseButtons = <KeyDef>[
 // Registro dei layout
 // ---------------------------------------------------------------------------
 
+/// I tre gesti della manopola. I codici sono quelli di Knob in macos/Runner/Knob.swift.
+/// Le regole stanno sotto "Tutte le tastiere", così valgono con il cavo, in 2.4G e in
+/// Bluetooth; il motore le applica solo ai dispositivi che hanno davvero una manopola.
+const knobKeys = <KeyDef>[
+  KeyDef(id: 'knob-left', label: '↺', name: 'Manopola a sinistra', hid: 0, mac: 1001),
+  KeyDef(id: 'knob-right', label: '↻', name: 'Manopola a destra', hid: 0, mac: 1000),
+  KeyDef(id: 'knob-press', label: '◉', name: 'Manopola premuta', hid: 0, mac: 1007),
+];
+
 class Layout {
   Layout({
     required this.id,
@@ -564,7 +575,12 @@ class Layout {
     this.decorated = false,
     this.screen,
     this.knob,
-  }) : _byId = {for (final k in keys) k.id: k};
+  }) : _byId = {
+         for (final k in keys) k.id: k,
+         // La manopola è una sola per tutte le tastiere che ce l'hanno.
+         if (kind == DeviceKind.keyboard)
+           for (final k in knobKeys) k.id: k,
+       };
 
   final String id;
   final String name;

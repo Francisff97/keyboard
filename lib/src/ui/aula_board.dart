@@ -41,7 +41,7 @@ class AulaCenter extends StatelessWidget {
                     AulaTab.lights when a.lightKind == LightKind.live && a.live == null =>
                       'Anteprima · premi avvia per vederla sulla tastiera',
                     AulaTab.lights => 'Anteprima · la tastiera può muoversi in modo un po\' diverso',
-                    AulaTab.keymap => 'Clicca un tasto per cambiarlo · Fn non si può cambiare',
+                    AulaTab.keymap => 'Clicca un tasto per cambiarlo · la manopola si cambia nella pagina Tasti',
                     AulaTab.screen => 'Lo schermo è in alto a destra, accanto alla manopola',
                     _ => 'AULA F75 Max',
                   }.toUpperCase(),
@@ -348,18 +348,17 @@ class AulaIdleScreen extends StatelessWidget {
 }
 
 class AulaKnob extends StatelessWidget {
-  const AulaKnob({super.key});
+  const AulaKnob({super.key, this.ring});
+
+  /// Bordo acceso: scelta o cambiata in questo profilo.
+  final Color? ring;
 
   @override
-  Widget build(BuildContext context) => Tooltip(
-    message: 'La manopola la gestisce la tastiera: per ora non si può cambiare.',
-    waitDuration: const Duration(milliseconds: 600),
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: const RadialGradient(colors: [Color(0xFF4A4E55), Color(0xFF1C1E21)]),
-        border: Border.all(color: const Color(0xFF5A5F67)),
-      ),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      gradient: const RadialGradient(colors: [Color(0xFF4A4E55), Color(0xFF1C1E21)]),
+      border: Border.all(color: ring ?? const Color(0xFF5A5F67), width: ring == null ? 1 : 2.5),
     ),
   );
 }

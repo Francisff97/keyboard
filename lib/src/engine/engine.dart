@@ -86,6 +86,15 @@ class EnabledChanged extends EngineEvent {
   final bool enabled;
 }
 
+/// È cambiato il sito aperto nel browser in primo piano ('' = nessuno).
+class SiteChanged extends EngineEvent {
+  SiteChanged(this.host, {required this.denied});
+  final String host;
+
+  /// macOS non lascia leggere il sito (permesso Automazione).
+  final bool denied;
+}
+
 class PermissionsChanged extends EngineEvent {
   PermissionsChanged(this.status);
   final EngineStatus status;
@@ -132,6 +141,8 @@ class Engine {
             return InputFrom(m['device'] as String? ?? '');
           case 'enabled':
             return EnabledChanged(m['enabled'] == true);
+          case 'site':
+            return SiteChanged(m['host'] as String? ?? '', denied: m['denied'] == true);
           case 'permissions':
             return PermissionsChanged(EngineStatus.fromMap(m));
         }

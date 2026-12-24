@@ -33,9 +33,16 @@ typedef Layers = List<Map<String, KeyBinding>>;
 Layers _emptyLayers() => List.generate(layerCount, (_) => <String, KeyBinding>{});
 
 class Profile {
-  Profile({required this.id, required this.name, this.global = false, List<AppRef>? apps, Map<String, Layers>? devices})
-    : apps = apps ?? [],
-      devices = devices ?? {};
+  Profile({
+    required this.id,
+    required this.name,
+    this.global = false,
+    List<AppRef>? apps,
+    List<String>? sites,
+    Map<String, Layers>? devices,
+  }) : apps = apps ?? [],
+       sites = sites ?? [],
+       devices = devices ?? {};
 
   final String id;
   String name;
@@ -44,6 +51,20 @@ class Profile {
   /// (e quello che non toccano lo prendono dal globale).
   final bool global;
   final List<AppRef> apps;
+
+  /// Domini: il profilo vale anche quando uno di questi siti è aperto nel browser.
+  /// Vince sul profilo del browser.
+  final List<String> sites;
+
+  bool matchesSite(String host) => sites.any((s) => host == s || host.endsWith('.$s'));
+
+  /// "https://www.Sito.it/pagina" → "sito.it". null se non è un dominio.
+  static String? cleanSite(String text) {
+    var t = text.trim().toLowerCase();
+    if (!t.contains('://')) t = 'https://$t';
+    final host = Uri.tryParse(t)?.host.replaceFirst(RegExp(r'^www\.'), '') ?? '';
+    return RegExp(r'^[a-z0-9-]+(\.[a-z0-9-]+)+$').hasMatch(host) || host == 'localhost' ? host : null;
+  }
 
   /// devices[idDispositivo][livello][idTasto]
   final Map<String, Layers> devices;
@@ -70,6 +91,7 @@ class Profile {
     'name': name,
     'global': global,
     'apps': [for (final a in apps) a.toJson()],
+    if (sites.isNotEmpty) 'sites': sites,
     'devices': {
       for (final d in devices.entries)
         d.key: [
@@ -84,6 +106,7 @@ class Profile {
     'name': name,
     'global': global,
     'bundleIds': [for (final a in apps) a.bundleId],
+    'sites': sites,
     'devices': {
       for (final dev in managed)
         if (devices[dev.id] case final layers?)
@@ -105,6 +128,7 @@ class Profile {
       name: j['name'] as String? ?? 'Profilo',
       global: j['global'] as bool? ?? false,
       apps: [for (final a in (j['apps'] as List?) ?? const []) AppRef.fromJson((a as Map).cast<String, Object?>())],
+      sites: [for (final s in (j['sites'] as List?) ?? const []) '$s'],
       devices: {
         for (final d in raw.entries)
           d.key: List.generate(layerCount, (i) {

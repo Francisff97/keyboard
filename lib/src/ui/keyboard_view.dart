@@ -148,7 +148,7 @@ class KeyboardView extends StatelessWidget {
                     top: u * (pad + r.top),
                     width: u * r.width,
                     height: u * r.height,
-                    child: const AulaKnob(),
+                    child: KnobButton(state: state),
                   ),
                 for (final k in layout.keys)
                   Positioned(
@@ -165,6 +165,40 @@ class KeyboardView extends StatelessWidget {
       },
     );
   }
+}
+
+/// La manopola: un click e scegli cosa fa in questo profilo.
+class KnobButton extends StatelessWidget {
+  const KnobButton({super.key, required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = state.selectedKey?.isKnob ?? false;
+    final own = knobKeys.any((k) => state.bindingFor(k.id) != null);
+    final tip = [
+      for (final k in knobKeys)
+        '${k.label} ${(state.bindingFor(k.id) ?? state.inheritedFor(k.id))?.tap?.describe ?? _factory(k.id)}',
+    ].join('\n');
+    return Tooltip(
+      message: tip,
+      waitDuration: const Duration(milliseconds: 600),
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(
+          onTap: () => selected ? state.selectKey(state.selectedKey!.id) : state.showKey('knob-right'),
+          child: AulaKnob(ring: selected ? FD.text : (own ? FD.accent : null)),
+        ),
+      ),
+    );
+  }
+
+  static String _factory(String id) => switch (id) {
+    'knob-left' => 'Volume −',
+    'knob-right' => 'Volume +',
+    _ => 'Muto',
+  };
 }
 
 class _Keycap extends StatefulWidget {

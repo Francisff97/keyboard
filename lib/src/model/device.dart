@@ -153,7 +153,13 @@ class DeviceConfig {
     'builtIn': builtIn,
   };
 
-  Map<String, Object?> toEngine() => {'id': id, 'kind': kind.name, 'vendorId': vendorId, 'productId': productId};
+  Map<String, Object?> toEngine() => {
+    'id': id,
+    'kind': kind.name,
+    'vendorId': vendorId,
+    'productId': productId,
+    'knob': layout.knob != null,
+  };
 
   static DeviceConfig fromJson(Map<String, Object?> j) => DeviceConfig(
     name: j['name'] as String? ?? '',

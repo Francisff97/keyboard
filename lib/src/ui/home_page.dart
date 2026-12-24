@@ -186,7 +186,7 @@ class _Center extends StatelessWidget {
           if (state.inAulaPage)
             Text('QUELLO CHE MANDI DA QUI RESTA NELLA TASTIERA', style: FD.monoStyle(size: 9.5))
           else
-            _AppsRow(state: state, onAdd: () => _addApp(context)),
+            _AppsRow(state: state, onAdd: () => _addApp(context), onAddSite: () => _addSite(context)),
           const SizedBox(height: 22),
 
           // Dispositivi gestiti.
@@ -302,6 +302,37 @@ class _Center extends StatelessWidget {
     if (ok == true) state.deleteProfile();
   }
 
+  Future<void> _addSite(BuildContext context) async {
+    final c = TextEditingController();
+    final site = await showDialog<String>(
+      context: context,
+      barrierColor: Colors.black.withValues(alpha: 0.7),
+      builder: (context) => _SmallDialog(
+        title: 'Aggiungi sito',
+        body: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            TextField(
+              controller: c,
+              autofocus: true,
+              style: const TextStyle(fontSize: 16, color: FD.text),
+              decoration: fdInput('es. gestionale.francescoferri.me'),
+              onSubmitted: (v) => Navigator.of(context).pop(v),
+            ),
+            const SizedBox(height: 14),
+            const Hint(
+              'Il profilo si attiva quando il sito è aperto in Safari, Chrome, Edge, Brave, Arc o Vivaldi. '
+              'La prima volta macOS chiede il permesso di guardare il browser.',
+            ),
+          ],
+        ),
+        actions: [FDButton(label: 'Aggiungi', filled: true, onPressed: () => Navigator.of(context).pop(c.text))],
+      ),
+    );
+    if (site == null || site.trim().isEmpty || state.addSite(site) || !context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('«$site» non è un indirizzo valido.')));
+  }
+
   Future<void> _addApp(BuildContext context) async {
     final app = await showDialog<AppRef>(
       context: context,
@@ -313,9 +344,10 @@ class _Center extends StatelessWidget {
 }
 
 class _AppsRow extends StatelessWidget {
-  const _AppsRow({required this.state, required this.onAdd});
+  const _AppsRow({required this.state, required this.onAdd, required this.onAddSite});
 
   final AppState state;
+  final VoidCallback onAddSite;
   final VoidCallback onAdd;
 
   @override
@@ -331,20 +363,30 @@ class _AppsRow extends StatelessWidget {
       children: [
         Text('SI ATTIVA IN', style: FD.monoStyle(size: 9.5)),
         const SizedBox(width: 4),
-        for (final a in p.apps)
+        for (final (label, remove) in [
+          for (final a in p.apps) (a.name, () => state.removeApp(a)),
+          for (final s in p.sites) (s, () => state.removeSite(s)),
+        ])
           Container(
             padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
             decoration: BoxDecoration(border: Border.all(color: FD.line)),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(a.name, style: const TextStyle(fontSize: 12, color: FD.text)),
+                Text(label, style: const TextStyle(fontSize: 12, color: FD.text)),
                 const SizedBox(width: 8),
-                FDTextLink(label: '✕', size: 10, onTap: () => state.removeApp(a)),
+                FDTextLink(label: '✕', size: 10, onTap: remove),
               ],
             ),
           ),
-        FDTextLink(label: '+ Aggiungi app', onTap: onAdd),
+        FDTextLink(label: '+ App', onTap: onAdd),
+        FDTextLink(label: '+ Sito', onTap: onAddSite),
+        if (p.sites.isNotEmpty && state.siteDenied)
+          FDTextLink(
+            label: 'macOS non lascia vedere il sito: dai il permesso',
+            arrow: true,
+            onTap: () => state.engine.openPrivacySettings('automation'),
+          ),
         if (p.apps.any((a) => a.bundleId == toccoBundleId))
           Text(
             'TOCCO NON CONTA: QUANDO SEI IN TOCCO VALE L\'APP DI PRIMA',

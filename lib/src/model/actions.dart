@@ -38,6 +38,7 @@ enum ActionKind {
   app('Apri app', tap: true),
   url('Link', tap: true),
   media('Media', tap: true),
+  scroll('Scorri', tap: true),
   webhook('Home Assistant', tap: true),
   layer('Livello', hold: true),
   modifier('Modificatore', hold: true),
@@ -86,6 +87,8 @@ sealed class KeyAction {
         return OpenUrlAction(j['url'] as String? ?? '', browser: j['path'] as String? ?? '');
       case 'media':
         return MediaAction(MediaKey.values.firstWhere((m) => m.name == j['media'], orElse: () => MediaKey.playPause));
+      case 'wheel':
+        return WheelAction((j['lines'] as num?)?.toInt() ?? 3);
       case 'webhook':
         return WebhookAction(j['name'] as String? ?? '', j['url'] as String? ?? '');
       case 'layer':
@@ -207,6 +210,25 @@ class MediaAction extends KeyAction {
   String get describe => media.label;
   @override
   Map<String, Object?> toJson() => {'kind': 'media', 'media': media.name};
+}
+
+/// Scorre la pagina. Pensato per la manopola: una volta per ogni scatto.
+class WheelAction extends KeyAction {
+  const WheelAction(this.lines);
+
+  /// Righe per scatto: positive verso l'alto, negative verso il basso.
+  final int lines;
+
+  bool get up => lines > 0;
+
+  @override
+  ActionKind get kind => ActionKind.scroll;
+  @override
+  String get badge => up ? 'SU' : 'GIÙ';
+  @override
+  String get describe => 'Scorre ${up ? 'su' : 'giù'} di ${lines.abs()} righe';
+  @override
+  Map<String, Object?> toJson() => {'kind': 'wheel', 'lines': lines};
 }
 
 /// Chiama un webhook di Home Assistant (es. luci della scrivania su Jarvis).
