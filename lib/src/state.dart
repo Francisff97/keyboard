@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'aula/aula_state.dart';
 import 'data/store.dart';
 import 'engine/engine.dart';
 import 'model/actions.dart';
@@ -44,7 +45,21 @@ class LogEntry {
 
 /// Tutto lo stato dell'app in un posto solo.
 class AppState extends ChangeNotifier {
-  AppState({Store? store, Engine? engine}) : store = store ?? Store(), engine = engine ?? Engine();
+  AppState({Store? store, Engine? engine, AulaState? aula})
+    : store = store ?? Store(),
+      engine = engine ?? Engine(),
+      aula = aula ?? AulaState() {
+    this.aula.onSave = _saveSoon;
+  }
+
+  /// Luci, schermo e memoria della AULA F75 Max.
+  final AulaState aula;
+
+  /// Stai guardando la AULA: sopra il disegno compaiono le sue pagine.
+  bool get showsAula => identical(layout, Layouts.aulaF75);
+
+  /// La pagina aperta, se è una di quelle della AULA.
+  bool get inAulaPage => showsAula && aula.tab != AulaTab.tocco;
 
   final Store store;
   final Engine engine;
@@ -197,6 +212,14 @@ class AppState extends ChangeNotifier {
     }
     // Comandi personali aggiunti in una versione successiva: li metto una volta sola.
     final c = _config!;
+    aula.config = c.aula;
+    // La AULA salvata da una versione che non la conosceva: le do il suo disegno, una volta sola.
+    if (c.layouts < 1) {
+      for (final d in c.devices) {
+        if (!d.isMouse && d.layoutId == 'ansi') d.layoutId = Layouts.guess(d.name).id;
+      }
+      c.layouts = 1;
+    }
     if (c.presets < presetsVersion) {
       addPersonalPresets(globalProfile);
       c.presets = presetsVersion;
@@ -206,6 +229,7 @@ class AppState extends ChangeNotifier {
     HardwareKeyboard.instance.addHandler(_onKey);
     // Gli eventi arrivano solo se il motore Swift c'è.
     if (status.native) _sub = engine.events.listen(_onEngineEvent);
+    unawaited(aula.start(native: status.native));
     // Tocco stesso non si può legare a un profilo: quando sei in Tocco vale l'app di prima.
     installedApps = (await engine.installedApps()).where((a) => a.bundleId != toccoBundleId).toList();
     frontApp = await engine.frontApp();
@@ -224,6 +248,7 @@ class AppState extends ChangeNotifier {
   void dispose() {
     _sub?.cancel();
     HardwareKeyboard.instance.removeHandler(_onKey);
+    aula.dispose();
     super.dispose();
   }
 
@@ -235,6 +260,7 @@ class AppState extends ChangeNotifier {
       case DevicesChanged(:final devices):
         connected = devices;
         _mergeConnected(firstRun: false);
+        aula.devicesChanged();
       case PermissionsChanged(:final status):
         this.status = status;
       case Fired():

@@ -1,13 +1,17 @@
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../brand.dart';
+import '../aula/aula_state.dart';
 import '../model/keyboard.dart';
 import '../model/profile.dart';
 import '../state.dart';
 import '../widgets.dart';
+import 'aula_board.dart';
+import 'aula_panel.dart';
 import 'key_editor.dart';
 import 'keyboard_view.dart';
 import 'mouse_view.dart';
@@ -22,7 +26,7 @@ class HomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: ListenableBuilder(
-        listenable: state,
+        listenable: Listenable.merge([state, state.aula]),
         builder: (context, _) {
           if (!state.loaded) return const SizedBox.shrink();
           // I pulsanti del mouse premuti si accendono sul mouse disegnato.
@@ -49,7 +53,10 @@ class HomePage extends StatelessWidget {
                           Container(width: 1, color: FD.lineSoft),
                           Expanded(child: _Center(state: state)),
                           Container(width: 1, color: FD.lineSoft),
-                          SizedBox(width: 340, child: KeyEditor(state: state)),
+                          SizedBox(
+                            width: 340,
+                            child: state.inAulaPage ? AulaPanel(state: state) : KeyEditor(state: state),
+                          ),
                         ],
                       ),
                     ),
@@ -88,10 +95,16 @@ class HomePage extends StatelessWidget {
                 const Text(
                   'Cambia cosa fanno i tasti della tua tastiera meccanica: scorciatoie, testi, app, '
                   'una seconda funzione tenendo premuto e profili diversi per ogni app. '
-                  'Le luci e il tasto Fn restano alla tastiera: Tocco lavora sul Mac.',
+                  'Sulla AULA F75 Max comanda anche luci, schermo e tasti nella memoria della tastiera.',
                   style: TextStyle(fontSize: 14, height: 1.6, color: FD.text),
                 ),
                 const SizedBox(height: 16),
+                const Text(
+                  'Il protocollo della AULA F75 Max viene da Aula F75 Max Driver di Vitaly (licenza MIT). '
+                  'Tocco non è un prodotto AULA o EPOMAKER.',
+                  style: TextStyle(fontSize: 12, height: 1.5, color: FD.muted),
+                ),
+                const SizedBox(height: 8),
                 Text(
                   'Le impostazioni stanno in ${state.store.path}',
                   style: const TextStyle(fontSize: 12, height: 1.5, color: FD.muted),
@@ -133,6 +146,18 @@ class _Center extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Con la AULA ci sono una riga e un disegno in più: se la finestra è bassa si scorre.
+    if (state.showsAula && !state.inAulaPage) {
+      return LayoutBuilder(
+        builder: (context, c) => SingleChildScrollView(
+          child: SizedBox(height: math.max(c.maxHeight, 880), child: _content(context)),
+        ),
+      );
+    }
+    return _content(context);
+  }
+
+  Widget _content(BuildContext context) {
     final p = state.profile;
     return Padding(
       padding: const EdgeInsets.fromLTRB(28, 24, 28, 20),
@@ -144,74 +169,93 @@ class _Center extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Expanded(
-                child: Text(p.name.toUpperCase(), overflow: TextOverflow.ellipsis, style: FD.displayStyle(44)),
+                child: Text(
+                  state.inAulaPage ? 'AULA F75 MAX' : p.name.toUpperCase(),
+                  overflow: TextOverflow.ellipsis,
+                  style: FD.displayStyle(44),
+                ),
               ),
-              FDTextLink(label: 'Rinomina', onTap: () => _rename(context)),
-              if (!p.global) ...[
+              if (!state.inAulaPage) FDTextLink(label: 'Rinomina', onTap: () => _rename(context)),
+              if (!p.global && !state.inAulaPage) ...[
                 const SizedBox(width: 20),
                 FDTextLink(label: 'Elimina', onTap: () => _confirmDelete(context)),
               ],
             ],
           ),
           const SizedBox(height: 12),
-          _AppsRow(state: state, onAdd: () => _addApp(context)),
+          if (state.inAulaPage)
+            Text('QUELLO CHE MANDI DA QUI RESTA NELLA TASTIERA', style: FD.monoStyle(size: 9.5))
+          else
+            _AppsRow(state: state, onAdd: () => _addApp(context)),
           const SizedBox(height: 22),
 
           // Dispositivi gestiti.
           _DevicesRow(state: state),
-          _InputHint(state: state),
-          const SizedBox(height: 12),
-
-          // Livelli e etichette.
-          if (state.device != null)
-            Row(
-              children: [
-                for (var l = 0; l < layerCount; l++) ...[
-                  Tooltip(
-                    message: '⌘${l + 1}',
-                    child: FDChip(
-                      label: '${layerNames[l]}${_count(l) > 0 ? '  ${_count(l)}' : ''}',
-                      selected: state.layer == l,
-                      onTap: () => state.setLayer(l),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                ],
-                const Spacer(),
-                if (!state.layout.isMouse) ...[
-                  Text('ETICHETTE', style: FD.monoStyle(size: 9.5)),
-                  const SizedBox(width: 12),
-                  FDChip(label: 'US', selected: !state.italianLegends, onTap: () => state.setItalianLegends(false)),
-                  const SizedBox(width: 6),
-                  FDChip(label: 'ITA', selected: state.italianLegends, onTap: () => state.setItalianLegends(true)),
-                ],
-              ],
-            ),
-          const SizedBox(height: 18),
-
-          _EngineBanner(state: state),
-
-          // Il dispositivo disegnato.
-          if (state.device == null)
-            Container(
-              padding: const EdgeInsets.all(28),
-              decoration: BoxDecoration(border: Border.all(color: FD.line)),
-              child: const Hint('Nessun dispositivo attivo. Spunta una tastiera o un mouse nella colonna a sinistra.'),
+          if (state.showsAula) ...[const SizedBox(height: 12), _AulaTabs(state: state)],
+          if (state.inAulaPage)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 18),
+                child: AulaCenter(state: state),
+              ),
             )
-          else
-            Container(
-              padding: const EdgeInsets.fromLTRB(14, 24, 14, 10),
-              decoration: BoxDecoration(border: Border.all(color: FD.line)),
-              child: Column(
+          else ...[
+            _InputHint(state: state),
+            const SizedBox(height: 12),
+
+            // Livelli e etichette.
+            if (state.device != null)
+              Row(
                 children: [
-                  if (state.layout.isMouse) MouseView(state: state, maxHeight: 340) else KeyboardView(state: state),
-                  const SizedBox(height: 6),
-                  _Legend(mouse: state.layout.isMouse),
+                  for (var l = 0; l < layerCount; l++) ...[
+                    Tooltip(
+                      message: '⌘${l + 1}',
+                      child: FDChip(
+                        label: '${layerNames[l]}${_count(l) > 0 ? '  ${_count(l)}' : ''}',
+                        selected: state.layer == l,
+                        onTap: () => state.setLayer(l),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  const Spacer(),
+                  if (!state.layout.isMouse) ...[
+                    Text('ETICHETTE', style: FD.monoStyle(size: 9.5)),
+                    const SizedBox(width: 12),
+                    FDChip(label: 'US', selected: !state.italianLegends, onTap: () => state.setItalianLegends(false)),
+                    const SizedBox(width: 6),
+                    FDChip(label: 'ITA', selected: state.italianLegends, onTap: () => state.setItalianLegends(true)),
+                  ],
                 ],
               ),
-            ),
-          const SizedBox(height: 22),
-          Expanded(child: _ChangesList(state: state)),
+            const SizedBox(height: 18),
+
+            _EngineBanner(state: state),
+
+            // Il dispositivo disegnato.
+            if (state.device == null)
+              Container(
+                padding: const EdgeInsets.all(28),
+                decoration: BoxDecoration(border: Border.all(color: FD.line)),
+                child: const Hint(
+                  'Nessun dispositivo attivo. Spunta una tastiera o un mouse nella colonna a sinistra.',
+                ),
+              )
+            else
+              Container(
+                padding: const EdgeInsets.fromLTRB(14, 24, 14, 10),
+                decoration: BoxDecoration(border: Border.all(color: FD.line)),
+                child: Column(
+                  children: [
+                    if (state.layout.isMouse) MouseView(state: state, maxHeight: 340) else KeyboardView(state: state),
+                    const SizedBox(height: 6),
+                    _Legend(mouse: state.layout.isMouse),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 22),
+            Expanded(child: _ChangesList(state: state)),
+          ],
         ],
       ),
     );
@@ -415,6 +459,41 @@ class _EngineBanner extends StatelessWidget {
   }
 }
 
+/// Le pagine della AULA F75 Max: tasti (sul Mac), luci, schermo, memoria, tastiera.
+class _AulaTabs extends StatelessWidget {
+  const _AulaTabs({required this.state});
+
+  final AppState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = state.aula;
+    final s = a.status;
+    final link = s.cable
+        ? 'Cavo collegato'
+        : s.receiver
+        ? '2.4G collegato${a.battery == null ? '' : ' · ${a.battery}%'}'
+        : 'Luci e schermo: collega il cavo';
+    return Row(
+      children: [
+        for (final t in AulaTab.values) ...[
+          FDChip(label: t.label, selected: a.tab == t, onTap: () => a.setTab(t)),
+          const SizedBox(width: 6),
+        ],
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            link.toUpperCase(),
+            textAlign: TextAlign.right,
+            overflow: TextOverflow.ellipsis,
+            style: FD.monoStyle(size: 9.5, color: s.ready ? const Color(0xFF4DFF9A) : FD.muted),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _DevicesRow extends StatelessWidget {
   const _DevicesRow({required this.state});
 
@@ -448,7 +527,11 @@ class _DevicesRow extends StatelessWidget {
             Tooltip(
               message: l.name,
               child: FDChip(
-                label: l.id == 'solidee65' ? 'SOLIDEE 65%' : 'Standard',
+                label: switch (l.id) {
+                  'solidee65' => 'SOLIDEE',
+                  'aulaf75max' => 'AULA',
+                  _ => 'Standard',
+                },
                 selected: d.layoutId == l.id,
                 onTap: () => state.setLayout(d, l.id),
               ),

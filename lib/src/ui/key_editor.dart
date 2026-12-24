@@ -55,7 +55,7 @@ class _Empty extends StatelessWidget {
             style: TextStyle(fontSize: 14, height: 1.55, color: FD.muted),
           ),
           const SizedBox(height: 16),
-          const Hint('Premi i tasti della SOLIDEE: si accendono anche qui.'),
+          const Hint('Premi i tasti veri: si accendono anche qui.'),
           const SizedBox(height: 40),
         ],
       ),

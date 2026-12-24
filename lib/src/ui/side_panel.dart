@@ -180,7 +180,12 @@ class _DeviceRow extends StatelessWidget {
     final d = device;
     final selected = d.managed;
     final meta = [
-      d.isMouse ? 'Mouse' : (d.layoutId == 'solidee65' ? 'SOLIDEE 65%' : 'Tastiera standard'),
+      switch (d.layout.id) {
+        'mouse' => 'Mouse',
+        'solidee65' => 'SOLIDEE 65%',
+        'aulaf75max' => 'AULA 75%',
+        _ => 'Tastiera standard',
+      },
       d.id,
       if (d.builtIn) 'Integrata',
       if (!connected) 'Scollegato',

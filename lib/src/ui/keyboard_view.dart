@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import '../brand.dart';
 import '../model/actions.dart';
 import '../model/keyboard.dart';
 import '../state.dart';
+import 'aula_board.dart';
 import 'keycap_art.dart';
 
 /// Colori della SOLIDEE, presi dalla foto.
@@ -61,7 +63,8 @@ class KeyboardView extends StatelessWidget {
       builder: (context, c) {
         // Bordo della scocca: 0.35u per lato.
         const pad = 0.35;
-        final u = (c.maxWidth / (layout.width + pad * 2)).clamp(20.0, 72.0);
+        final wide = c.maxWidth / (layout.width + pad * 2);
+        final u = (layout.screen == null ? wide : math.min(wide, aulaUnit(context))).clamp(20.0, 72.0);
         final w = u * (layout.width + pad * 2);
         final h = u * (layout.height + pad * 2);
         return Center(
@@ -131,6 +134,22 @@ class KeyboardView extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (layout.screen case final r?)
+                  Positioned(
+                    left: u * (pad + r.left),
+                    top: u * (pad + r.top),
+                    width: u * r.width,
+                    height: u * r.height,
+                    child: const AulaIdleScreen(),
+                  ),
+                if (layout.knob case final r?)
+                  Positioned(
+                    left: u * (pad + r.left),
+                    top: u * (pad + r.top),
+                    width: u * r.width,
+                    height: u * r.height,
+                    child: const AulaKnob(),
+                  ),
                 for (final k in layout.keys)
                   Positioned(
                     left: u * (pad + k.x),

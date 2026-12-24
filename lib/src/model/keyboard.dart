@@ -416,6 +416,75 @@ List<KeyDef> _buildAnsi() {
 }
 
 // ---------------------------------------------------------------------------
+// AULA F75 Max (75%, 80 tasti, con schermo e manopola in alto a destra)
+// ---------------------------------------------------------------------------
+
+List<KeyDef> _buildAulaF75() => _place([
+  (0, [_p('esc'), _gap(0.25), ..._f.sublist(0, 4), _gap(0.25), ..._f.sublist(4, 8), _gap(0.25), ..._f.sublist(8, 12)]),
+  (
+    1.25,
+    [
+      _p('grave', tone: KeyTone.alpha),
+      for (var n = 1; n <= 10; n++) _p('${n % 10}'),
+      _p('minus'),
+      _p('equal'),
+      _p('backspace', w: 2),
+      _p('delete'),
+    ],
+  ),
+  (
+    2.25,
+    [
+      _p('tab', w: 1.5),
+      for (final l in 'qwertyuiop'.split('')) _p(l),
+      _p('lbracket'),
+      _p('rbracket'),
+      _p('backslash', w: 1.5, tone: KeyTone.alpha),
+      _p('pgup'),
+    ],
+  ),
+  (
+    3.25,
+    [
+      _p('caps', w: 1.75),
+      for (final l in 'asdfghjkl'.split('')) _p(l),
+      _p('semicolon'),
+      _p('quote'),
+      _p('enter', w: 2.25),
+      _p('pgdn'),
+    ],
+  ),
+  (
+    4.25,
+    [
+      _p('lshift', w: 2.25),
+      for (final l in 'zxcvbnm'.split('')) _p(l),
+      _p('comma'),
+      _p('period'),
+      _p('slash'),
+      _p('rshift', w: 1.75),
+      _p('up'),
+      const _K('end', 'End', 0x4D, 119, name: 'Fine riga', tone: _m),
+    ],
+  ),
+  (
+    5.25,
+    [
+      _p('lctrl', w: 1.25),
+      _p('lgui', w: 1.25),
+      _p('lalt', w: 1.25),
+      _p('space', w: 6.25),
+      _p('ralt'),
+      const _K('fn', 'Fn', 0, 63, name: 'Fn', tone: _m, firmware: true),
+      _gap(1),
+      _p('left'),
+      _p('down'),
+      _p('right'),
+    ],
+  ),
+]);
+
+// ---------------------------------------------------------------------------
 // Mouse da gioco (disegnato in uno spazio 300 × 460 punti)
 // ---------------------------------------------------------------------------
 
@@ -493,6 +562,8 @@ class Layout {
     required this.width,
     required this.height,
     this.decorated = false,
+    this.screen,
+    this.knob,
   }) : _byId = {for (final k in keys) k.id: k};
 
   final String id;
@@ -506,6 +577,10 @@ class Layout {
 
   /// Colori e grafica della SOLIDEE.
   final bool decorated;
+
+  /// Schermo e manopola, se ci sono (AULA F75 Max), in unità.
+  final Rect? screen;
+  final Rect? knob;
 
   final Map<String, KeyDef> _byId;
 
@@ -535,6 +610,17 @@ class Layouts {
     height: 6.25,
   );
 
+  static final aulaF75 = Layout(
+    id: 'aulaf75max',
+    name: 'AULA F75 Max · 80 tasti, schermo e manopola',
+    kind: DeviceKind.keyboard,
+    keys: _buildAulaF75(),
+    width: 16,
+    height: 6.25,
+    screen: const Rect.fromLTWH(13.95, 0.04, 1.02, 0.92),
+    knob: const Rect.fromLTWH(15.1, 0.06, 0.88, 0.88),
+  );
+
   static final mouse = Layout(
     id: 'mouse',
     name: 'Mouse',
@@ -544,8 +630,8 @@ class Layouts {
     height: 460,
   );
 
-  static final all = [solidee65, ansi, mouse];
-  static final keyboards = [solidee65, ansi];
+  static final all = [solidee65, aulaF75, ansi, mouse];
+  static final keyboards = [solidee65, aulaF75, ansi];
 
   static Layout byId(String id) => all.firstWhere((l) => l.id == id, orElse: () => ansi);
 
@@ -583,6 +669,8 @@ class Layouts {
   /// ricorda dal suo VendorID:ProductID.
   static Layout guess(String name) {
     if (name.toLowerCase().contains('solidee')) return solidee65;
+    // Si presenta come "AULA F75Max".
+    if (name.toLowerCase().replaceAll(' ', '').contains('f75max')) return aulaF75;
     return ansi;
   }
 }

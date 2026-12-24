@@ -27,6 +27,17 @@
 		33CC10F32044A3C60003C045 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F22044A3C60003C045 /* Assets.xcassets */; };
 		33CC10F62044A3C60003C045 /* MainMenu.xib in Resources */ = {isa = PBXBuildFile; fileRef = 33CC10F42044A3C60003C045 /* MainMenu.xib */; };
 		33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33CC11122044BFA00003C045 /* MainFlutterWindow.swift */; };
+		7A0C0C0C2F00000000000002 /* AulaBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F00000000000001 /* AulaBridge.swift */; };
+		7A0C0C0C2F00000000000004 /* AulaCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F00000000000003 /* AulaCore.swift */; };
+		7A0C0C0C2F00000000000006 /* AulaDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F00000000000005 /* AulaDevice.swift */; };
+		7A0C0C0C2F00000000000008 /* F75MaxLighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F00000000000007 /* F75MaxLighting.swift */; };
+		7A0C0C0C2F0000000000000A /* KeyboardLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F00000000000009 /* KeyboardLayout.swift */; };
+		7A0C0C0C2F0000000000000C /* KeyboardMacro.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F0000000000000B /* KeyboardMacro.swift */; };
+		7A0C0C0C2F0000000000000E /* Keymap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F0000000000000D /* Keymap.swift */; };
+		7A0C0C0C2F00000000000010 /* LightingSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F0000000000000F /* LightingSettings.swift */; };
+		7A0C0C0C2F00000000000012 /* MusicLighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F00000000000011 /* MusicLighting.swift */; };
+		7A0C0C0C2F00000000000014 /* ReactiveLighting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F00000000000013 /* ReactiveLighting.swift */; };
+		7A0C0C0C2F00000000000016 /* WirelessAulaDevice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2F00000000000015 /* WirelessAulaDevice.swift */; };
 		7A0C0C0C2E00000000000001 /* KeyEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A0C0C0C2E00000000000002 /* KeyEngine.swift */; };
 		78A318202AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage in Frameworks */ = {isa = PBXBuildFile; productRef = 78A3181F2AECB46A00862997 /* FlutterGeneratedPluginSwiftPackage */; };
 /* End PBXBuildFile section */
@@ -72,6 +83,17 @@
 		33CC10F52044A3C60003C045 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.xib; name = Base; path = Base.lproj/MainMenu.xib; sourceTree = "<group>"; };
 		33CC10F72044A3C60003C045 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = Runner/Info.plist; sourceTree = "<group>"; };
 		33CC11122044BFA00003C045 /* MainFlutterWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainFlutterWindow.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F00000000000001 /* AulaBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AulaBridge.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F00000000000003 /* AulaCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AulaCore.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F00000000000005 /* AulaDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AulaDevice.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F00000000000007 /* F75MaxLighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = F75MaxLighting.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F00000000000009 /* KeyboardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardLayout.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F0000000000000B /* KeyboardMacro.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardMacro.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F0000000000000D /* Keymap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keymap.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F0000000000000F /* LightingSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LightingSettings.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F00000000000011 /* MusicLighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicLighting.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F00000000000013 /* ReactiveLighting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReactiveLighting.swift; sourceTree = "<group>"; };
+		7A0C0C0C2F00000000000015 /* WirelessAulaDevice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WirelessAulaDevice.swift; sourceTree = "<group>"; };
 		7A0C0C0C2E00000000000002 /* KeyEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyEngine.swift; sourceTree = "<group>"; };
 		33CEB47222A05771004F2AC0 /* Flutter-Debug.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Flutter-Debug.xcconfig"; sourceTree = "<group>"; };
 		33CEB47422A05771004F2AC0 /* Flutter-Release.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = "Flutter-Release.xcconfig"; sourceTree = "<group>"; };
@@ -165,12 +187,31 @@
 			path = Flutter;
 			sourceTree = "<group>";
 		};
+		7A0C0C0C3000000000000001 /* Aula */ = {
+			isa = PBXGroup;
+			children = (
+				7A0C0C0C2F00000000000001 /* AulaBridge.swift */,
+				7A0C0C0C2F00000000000003 /* AulaCore.swift */,
+				7A0C0C0C2F00000000000005 /* AulaDevice.swift */,
+				7A0C0C0C2F00000000000007 /* F75MaxLighting.swift */,
+				7A0C0C0C2F00000000000009 /* KeyboardLayout.swift */,
+				7A0C0C0C2F0000000000000B /* KeyboardMacro.swift */,
+				7A0C0C0C2F0000000000000D /* Keymap.swift */,
+				7A0C0C0C2F0000000000000F /* LightingSettings.swift */,
+				7A0C0C0C2F00000000000011 /* MusicLighting.swift */,
+				7A0C0C0C2F00000000000013 /* ReactiveLighting.swift */,
+				7A0C0C0C2F00000000000015 /* WirelessAulaDevice.swift */,
+			);
+			path = Aula;
+			sourceTree = "<group>";
+		};
 		33FAB671232836740065AC1E /* Runner */ = {
 			isa = PBXGroup;
 			children = (
 				33CC10F02044A3C60003C045 /* AppDelegate.swift */,
 				33CC11122044BFA00003C045 /* MainFlutterWindow.swift */,
 				7A0C0C0C2E00000000000002 /* KeyEngine.swift */,
+				7A0C0C0C3000000000000001 /* Aula */,
 				33E51913231747F40026EE4D /* DebugProfile.entitlements */,
 				33E51914231749380026EE4D /* Release.entitlements */,
 				33CC11242044D66E0003C045 /* Resources */,
@@ -359,6 +400,17 @@
 			files = (
 				33CC11132044BFA00003C045 /* MainFlutterWindow.swift in Sources */,
 				7A0C0C0C2E00000000000001 /* KeyEngine.swift in Sources */,
+				7A0C0C0C2F00000000000002 /* AulaBridge.swift in Sources */,
+				7A0C0C0C2F00000000000004 /* AulaCore.swift in Sources */,
+				7A0C0C0C2F00000000000006 /* AulaDevice.swift in Sources */,
+				7A0C0C0C2F00000000000008 /* F75MaxLighting.swift in Sources */,
+				7A0C0C0C2F0000000000000A /* KeyboardLayout.swift in Sources */,
+				7A0C0C0C2F0000000000000C /* KeyboardMacro.swift in Sources */,
+				7A0C0C0C2F0000000000000E /* Keymap.swift in Sources */,
+				7A0C0C0C2F00000000000010 /* LightingSettings.swift in Sources */,
+				7A0C0C0C2F00000000000012 /* MusicLighting.swift in Sources */,
+				7A0C0C0C2F00000000000014 /* ReactiveLighting.swift in Sources */,
+				7A0C0C0C2F00000000000016 /* WirelessAulaDevice.swift in Sources */,
 				33CC10F12044A3C60003C045 /* AppDelegate.swift in Sources */,
 				335BBD1B22A9A15E00E9071D /* GeneratedPluginRegistrant.swift in Sources */,
 			);

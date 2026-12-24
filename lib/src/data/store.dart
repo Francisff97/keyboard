@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
+import '../aula/aula_model.dart';
 import '../model/device.dart';
 import '../model/profile.dart';
 
@@ -13,7 +14,9 @@ class StoredConfig {
     this.enabled = true,
     this.italianLegends = true,
     this.presets = 0,
-  });
+    this.layouts = 0,
+    AulaConfig? aula,
+  }) : aula = aula ?? AulaConfig();
 
   final List<Profile> profiles;
   final List<DeviceConfig> devices;
@@ -23,11 +26,19 @@ class StoredConfig {
   /// Versione dei comandi personali già aggiunti (vedi addPersonalPresets).
   int presets;
 
+  /// Versione del riconoscimento dei layout già applicata ai dispositivi salvati.
+  int layouts;
+
+  /// Luci, schermo e tasti della AULA F75 Max.
+  final AulaConfig aula;
+
   Map<String, Object?> toJson() => {
     'version': 2,
     'enabled': enabled,
     'italianLegends': italianLegends,
     'presets': presets,
+    'layouts': layouts,
+    'aula': aula.toJson(),
     'devices': [for (final d in devices) d.toJson()],
     'profiles': [for (final pr in profiles) pr.toJson()],
   };
@@ -68,6 +79,8 @@ class Store {
         enabled: j['enabled'] as bool? ?? true,
         italianLegends: j['italianLegends'] as bool? ?? true,
         presets: (j['presets'] as num?)?.toInt() ?? 0,
+        layouts: (j['layouts'] as num?)?.toInt() ?? 0,
+        aula: AulaConfig.fromJson(j['aula']),
       );
     } catch (_) {
       // File rovinato: lo tengo da parte e riparto dagli esempi.

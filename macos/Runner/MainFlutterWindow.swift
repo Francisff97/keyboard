@@ -21,6 +21,7 @@ class MainFlutterWindow: NSWindow {
 
     RegisterGeneratedPlugins(registry: flutterViewController)
     KeyEngine.shared.register(with: flutterViewController.engine.binaryMessenger)
+    AulaBridge.shared.register(with: flutterViewController.engine.binaryMessenger)
     (NSApp.delegate as? AppDelegate)?.setupStatusItem()
 
     super.awakeFromNib()
