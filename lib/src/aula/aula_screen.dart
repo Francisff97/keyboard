@@ -9,6 +9,7 @@ const screenSize = 128;
 const screenMaxFrames = 255;
 const _header = 256;
 const _chunk = 4096;
+const _maxFrameMs = 510;
 const _frameBytes = screenSize * screenSize * 2;
 
 enum ScreenFit {
@@ -91,17 +92,28 @@ ui.Rect screenRect(int width, int height, ScreenFit fit, {double zoom = 1, doubl
 }
 
 /// Quali fotogrammi tenere per restare entro [limit]: li prende a distanza regolare
-/// e somma i tempi di quelli saltati, così la GIF dura uguale.
-List<({int index, int ms})> pickFrames(List<int> delays, int limit) {
+/// e somma i tempi di quelli saltati, così la GIF dura uguale. [speed] 0.5 = metà velocità.
+///
+/// La tastiera non tiene un fotogramma per più di 510 ms: quelli più lunghi li ripeto,
+/// altrimenti la GIF andrebbe più veloce dell'originale.
+List<({int index, int ms})> pickFrames(List<int> delays, int limit, {double speed = 1}) {
   final n = min(delays.length, min(limit, screenMaxFrames));
-  return [
+  final picked = [
     for (var i = 0; i < n; i++)
       () {
         final from = i * delays.length ~/ n;
         final to = (i + 1) * delays.length ~/ n;
-        return (index: from, ms: delays.sublist(from, to).fold(0, (a, b) => a + b));
+        final ms = delays.sublist(from, to).fold(0, (a, b) => a + b);
+        return (index: from, ms: max(1, (ms / speed).round()));
       }(),
   ];
+  // Un'immagine ferma non ha bisogno di ripetizioni.
+  if (n < 2) return picked;
+  final repeated = [
+    for (final f in picked)
+      for (var k = 0, parts = (f.ms / _maxFrameMs).ceil(); k < parts; k++) (index: f.index, ms: (f.ms / parts).round()),
+  ];
+  return repeated.length <= screenMaxFrames ? repeated : picked;
 }
 
 /// La tastiera conta i tempi a passi di 2 ms, in un byte: al massimo 510 ms.
@@ -117,8 +129,9 @@ Future<Uint8List> encodeScreen(
   double dx = 0,
   double dy = 0,
   int limit = screenMaxFrames,
+  double speed = 1,
 }) async {
-  final picked = pickFrames(source.delays, limit);
+  final picked = pickFrames(source.delays, limit, speed: speed);
   final rect = screenRect(source.width, source.height, fit, zoom: zoom, dx: dx, dy: dy);
   final length = _header + picked.length * _frameBytes;
   final out = Uint8List((length + _chunk - 1) ~/ _chunk * _chunk);

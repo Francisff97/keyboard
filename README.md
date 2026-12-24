@@ -87,6 +87,8 @@ Di fabbrica fa il volume. Nella pagina **Tasti** clicca la manopola sul disegno 
 | Browser | Scorre | Scheda successiva |
 | Gestionale | Voci del menu | Apre la voce |
 
+**Se gira tra i menu dello schermo** invece di fare queste cose, tieni premuto **Fn** e premi la manopola verso il basso, come un pulsante: passa da "schermo" a "volume" e viceversa. In modo schermo al Mac non arriva niente, quindi Tocco non può intervenire. Può tornare in modo schermo quando stacchi e riattacchi il cavo.
+
 Tenendo **Shift destro** la manopola fa il volume in qualsiasi app.
 
 Lavora sul Mac, quindi serve Tocco attivo; va con il cavo, in 2.4G e in Bluetooth. I tasti volume del MacBook restano normali. Se dal ricevitore o in Bluetooth non cambia, controlla che quella tastiera abbia il layout **AULA**.

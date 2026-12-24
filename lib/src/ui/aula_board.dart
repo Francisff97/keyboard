@@ -403,7 +403,7 @@ class _ScreenPreviewState extends State<ScreenPreview> with SingleTickerProvider
 
 class _ScreenPainter extends CustomPainter {
   _ScreenPainter(this.state, this.ms)
-    : picked = state.source == null ? const [] : pickFrames(state.source!.delays, state.frameLimit),
+    : picked = state.source == null ? const [] : pickFrames(state.source!.delays, state.frameLimit, speed: state.speed),
       super(repaint: ms);
 
   final AulaState state;
@@ -500,7 +500,9 @@ class _ScreenStage extends StatelessWidget {
               if (s != null) ...[
                 const SizedBox(height: 14),
                 Text(
-                  s.animated ? '${state.framesToSend} FOTOGRAMMI SU ${s.frames.length}' : 'IMMAGINE FERMA',
+                  s.animated
+                      ? '${state.framesToSend} FOTOGRAMMI DA MANDARE · ${s.frames.length} NELLA GIF'
+                      : 'IMMAGINE FERMA',
                   style: FD.monoStyle(size: 9.5, color: FD.accent),
                 ),
               ],

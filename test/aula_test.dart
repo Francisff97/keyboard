@@ -132,7 +132,7 @@ void main() {
 
   test('schermo: intestazione, tempi e colori come li vuole la tastiera', () async {
     final image = await _solid(const ui.Color(0xFFFF0000), 40, 20);
-    final data = await encodeScreen(ScreenSource('x', [image, image], [100, 2000]));
+    final data = await encodeScreen(ScreenSource('x', [image, image], [100, 510]));
     // 256 + 2 × 32768 byte, arrotondati a blocchi da 4096.
     expect(data.length, 17 * 4096);
     expect(data.sublist(0, 4), [2, 50, 255, 0]);
@@ -157,6 +157,20 @@ void main() {
     expect(picked.length, 30);
     expect(picked.fold<int>(0, (s, p) => s + p.ms), 4000);
     expect(pickFrames(List.filled(700, 10), screenMaxFrames).length, 255);
+  });
+
+  test('schermo: i fotogrammi lunghi si ripetono, così la GIF non accelera', () {
+    // 40 secondi in 30 fotogrammi: 1333 ms l'uno, più di quanto la tastiera sa tenere.
+    final long = pickFrames(List.filled(400, 100), 30);
+    expect(long.length, 90);
+    expect(long.every((f) => f.ms <= 510), isTrue);
+    expect(long.fold<int>(0, (s, f) => s + delayByte(f.ms) * 2), closeTo(40000, 200));
+
+    final slow = pickFrames(List.filled(10, 100), 30, speed: 0.5);
+    expect(slow.map((f) => f.ms), everyElement(200));
+    expect(pickFrames([100], 30, speed: 0.1).length, 1);
+    // Se ripetendo non ci sta, meglio veloce che niente.
+    expect(pickFrames(List.filled(200, 2000), 255).length, 200);
   });
 
   test('schermo: apre una GIF vera con i suoi tempi', () async {

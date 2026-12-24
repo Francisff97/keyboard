@@ -243,7 +243,25 @@ class AulaPanel extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        const Hint('Meno fotogrammi, meno attesa. La GIF dura uguale, ma è meno fluida.'),
+        const Hint(
+          'Quanti mandarne in tutto, non al secondo. Meno fotogrammi, meno attesa: la GIF dura uguale, ma è meno fluida.',
+        ),
+        const SizedBox(height: 28),
+        const SectionLabel('04', 'Velocità'),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final (label, v) in const [('¼', 0.25), ('½', 0.5), ('Originale', 1.0), ('2×', 2.0)])
+              FDChip(
+                label: label,
+                selected: a.speed == v,
+                onTap: () => a.setCrop(speed: v),
+              ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        const Hint('Se sulla tastiera corre più che nell\'anteprima, rallentala qui e rimandala.'),
       ],
       const SizedBox(height: 24),
       Row(

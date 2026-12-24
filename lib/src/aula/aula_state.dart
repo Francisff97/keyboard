@@ -263,6 +263,9 @@ class AulaState extends ChangeNotifier {
   double dx = 0;
   double dy = 0;
   int frameLimit = 30;
+
+  /// Velocità della GIF: 1 = come l'originale.
+  double speed = 1;
   int slot = 1;
 
   Future<void> pickImage() async {
@@ -292,12 +295,14 @@ class AulaState extends ChangeNotifier {
     source = s;
     zoom = 1;
     dx = dy = 0;
+    speed = 1;
     message = null;
     _changed();
     old?.dispose();
   }
 
-  void setCrop({ScreenFit? fit, double? zoom, double? dx, double? dy, int? limit, int? slot}) {
+  void setCrop({ScreenFit? fit, double? zoom, double? dx, double? dy, int? limit, int? slot, double? speed}) {
+    this.speed = speed ?? this.speed;
     this.fit = fit ?? this.fit;
     this.zoom = (zoom ?? this.zoom).clamp(1, 4);
     this.dx = (dx ?? this.dx).clamp(-1, 1);
@@ -307,14 +312,14 @@ class AulaState extends ChangeNotifier {
     _changed();
   }
 
-  int get framesToSend => source == null ? 0 : pickFrames(source!.delays, frameLimit).length;
+  int get framesToSend => source == null ? 0 : pickFrames(source!.delays, frameLimit, speed: speed).length;
 
   Future<bool> uploadScreen() async {
     final s = source;
     if (s == null || busy != null) return false;
     progress = 0;
     return _run('Mando l\'immagine: non staccare il cavo…', 'Immagine sullo schermo.', () async {
-      final data = await encodeScreen(s, fit: fit, zoom: zoom, dx: dx, dy: dy, limit: frameLimit);
+      final data = await encodeScreen(s, fit: fit, zoom: zoom, dx: dx, dy: dy, limit: frameLimit, speed: speed);
       await engine.screen(data, slot);
       live = null;
     });
